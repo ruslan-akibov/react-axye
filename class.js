@@ -76,30 +76,26 @@ export default class Axye extends React.Component {
     for (const name of methodsToBind) {
       this[name] = this[name].bind(this);
     }
-
-    if (arguments.length < 2) {
-      const StoreClass = this.constructor;
-
-      if (typeof window === 'undefined' || !window?.document) {
-        throw new Error(`[${axe} ${StoreClass.name}] Global store instances are not supported on SSR. Render <${StoreClass.name} ... /> within the React tree instead.`);
-      }
-
-      if (GLOBAL_CACHE.has(StoreClass)) {
-        console.error(`[${axe} ${StoreClass.name}] Global store instance already exists and will be overwritten. Make sure you didn't instantiate it twice unintentionally.`);
-      }
-
-      GLOBAL_CACHE.set(StoreClass, this);
-
-      if (typeof this.componentDidMount === 'function') {
-        queueMicrotask(() => {
-          this.componentDidMount();
-        });
-      }
-    }
   }
 
-  static _globalInstance(props) {
-    return GLOBAL_CACHE.get(this) || new this(props);
+  static createGlobal(props) {
+    let instance = GLOBAL_CACHE.get(this);
+    if (instance) return instance;
+
+    if (typeof window === 'undefined' || !window?.document) {
+      throw new Error(`[${axe} ${this.name}] Global store instances are not supported on SSR. Render <${this.name} ... /> within the React tree instead.`);
+    }
+
+    instance = new this(props);
+    GLOBAL_CACHE.set(this, instance);
+
+    if (typeof instance.componentDidMount === 'function') {
+      queueMicrotask(() => {
+        instance.componentDidMount();
+      });
+    }
+
+    return instance;
   }
 
   setState(updater, callback) {

@@ -1,8 +1,22 @@
 import * as React from 'react';
 
-export function track<T, A extends unknown[], R>(
+type Primitive = string | number | boolean | symbol | bigint | null | undefined | void;
+type Writable<T> = { -readonly [K in keyof T]: T[K] };
+type Flatten<T> = { [K in keyof T]: T[K] };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AxyeConstructor<T> = new (...args: any[]) => T;
+type AxyeProps<P> = P & { children?: React.ReactNode };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AsyncKeys<T> = { [K in keyof T]: T[K] extends (...args: any[]) => Promise<unknown> ? K : never }[keyof T];
+
+interface MethodDecoratorContext {
+  readonly kind: 'method';
+  readonly name: string | symbol;
+}
+
+export function track<A extends unknown[], R>(
   originalMethod: (...args: A) => Promise<R>,
-  context: ClassMethodDecoratorContext<T, (...args: A) => Promise<R>>,
+  context: MethodDecoratorContext,
 ): (...args: A) => Promise<R>;
 
 export function track<A extends unknown[], R>(
@@ -11,54 +25,27 @@ export function track<A extends unknown[], R>(
   descriptor: TypedPropertyDescriptor<(...args: A) => Promise<R>>,
 ): TypedPropertyDescriptor<(...args: A) => Promise<R>> | void;
 
-type AsyncMethodKeys<T> = {
-  [K in keyof T]: T[K] extends (...args: unknown[]) => Promise<unknown> ? K : never;
-}[keyof T];
+type TrackedProperties<T> = { isLoading?: boolean }
+  & { [K in AsyncKeys<T> as `${K & string}Loading`]?: boolean }
+  & { [K in AsyncKeys<T> as `${K & string}Error`]?: Error | null };
 
-type TrackedProperties<T> = {
-  [K in AsyncMethodKeys<T> as `${K & string}Loading`]?: boolean;
-} & {
-  [K in AsyncMethodKeys<T> as `${K & string}Error`]?: Error | null;
-} & {
-  readonly isLoading?: boolean;
-};
 
-interface AxyeSetState<S, P> {
-  (updater: Partial<S>, callback?: () => void): void;
-
-  <R>(
-    updater: (draft: S, props: Readonly<P>) => R & (R extends void ? void : { [K in keyof R]: K extends keyof S ? S[K] : never }),
-    callback?: () => void,
+// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-empty-object-type
+export class Axye<P = {}, S = {}, I = any> extends React.Component<AxyeProps<P>, S, I> {
+  setState<K extends keyof this['state']>(
+    state:
+      | ((draft: Writable<this['state']>, props: Readonly<AxyeProps<P>>) => Pick<this['state'], K> | this['state'] | Primitive)
+      | Pick<this['state'], K> | this['state'] | null,
+    callback?: () => void
   ): void;
-}
-
-export class Axye<P = unknown, S = unknown> extends (React.Component as new <P, S>(props: P) => React.Component<P & { children?: React.ReactNode }, S>)<P, S> {
-  constructor(props: P);
-
-  state: Readonly<S> & TrackedProperties<this>;
-  setState: AxyeSetState<S, P>;
 
   static get Context(): React.Context<unknown>;
-  _listeners: Set<() => void>;
-  _subscribe(listener: () => void): () => void;
-
-  _stateSnapshot(): Readonly<S>;
-  static _globalInstance(): unknown;
+  static createGlobal(props?: unknown): unknown;
 }
-
-type AxyeConstructor<P, S, I extends Axye<P, S>> = {
-  new (props: P): I;
-};
-
-interface AxyeInstance<S, I> {
-  state: Readonly<S> & TrackedProperties<I>;
-}
-
-type Resolve<T> = { [K in keyof T]: T[K] } & {};
 
 interface UseAxyeHook {
-  <P, S, I extends Axye<P, S>>(StoreClass: AxyeConstructor<P, S, I>): Resolve<I & AxyeInstance<S, I>>;
-  <P, S, I extends Axye<P, S>, R>(StoreClass: AxyeConstructor<P, S, I>, selector: (store: Resolve<I & AxyeInstance<S, I>>) => R): R;
+  <T extends Axye>(StoreClass: AxyeConstructor<T>): Flatten<T & { state: TrackedProperties<T> }>;
+  <T extends Axye, R>(StoreClass: AxyeConstructor<T>, selector: (store: Flatten<T & { state: TrackedProperties<T> }>) => R): R;
 }
 
 export const useAxye: UseAxyeHook;

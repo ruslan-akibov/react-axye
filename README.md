@@ -70,7 +70,7 @@ Since your *Store* is a `React.Component`, you can use it in any way possible:
 ```
 * You can have any number of *Stores* in your application, arranged in any order - the nearest store of the required type will be used, just like with `React.Context`.
 * You can omit *Store* rendering entirely - in this case, a global persistent instance will be created automatically.
-* Alternatively, you can create a global *Store* manually (one per type), like `new MyStore({ ... })`
+* Alternatively, you can create a global *Store* manually (one per type), like `MyStore.createGlobal({ ... })`
 
 
 ## Track

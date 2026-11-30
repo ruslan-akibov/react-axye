@@ -3,7 +3,7 @@ import React from 'react';
 const defaultSelector = (store) => store._stateSnapshot();
 
 function useAxyeMethods(StoreClass) {
-  return React.useContext(StoreClass.Context) || StoreClass._globalInstance();
+  return React.useContext(StoreClass.Context) || StoreClass.createGlobal();
 }
 
 function useAxye(StoreClass, selector = defaultSelector) {
