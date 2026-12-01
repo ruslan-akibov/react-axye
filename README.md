@@ -5,7 +5,7 @@
 
 # Axye
 
-> 🪓 Brand-new and experimental - things might behave unexpectedly, so make sure you understand how it works.
+> 🪓 Experimental library. Review the patterns below to see how it works. React 18+ and ES2015+ are required.
 
 A fresh take on state management. Let's prepare the staff. We'll blend:
 * Granular updates inspired by Zustand or RTK
