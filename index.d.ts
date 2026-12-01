@@ -6,6 +6,7 @@ type Flatten<T> = { [K in keyof T]: T[K] };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AxyeConstructor<T> = new (...args: any[]) => T;
 type AxyeProps<P> = P & { children?: React.ReactNode };
+type AxyeState<S, T> = keyof S extends never ? T : S;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AsyncKeys<T> = { [K in keyof T]: T[K] extends (...args: any[]) => Promise<unknown> ? K : never }[keyof T];
 
@@ -32,15 +33,19 @@ type TrackedProperties<T> = { isLoading?: boolean }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-empty-object-type
 export class Axye<P = {}, S = {}, I = any> extends React.Component<AxyeProps<P>, S, I> {
-  setState<K extends keyof this['state']>(
+  setState<K extends keyof AxyeState<S, this['state']>>(
     state:
-      | ((draft: Writable<this['state']>, props: Readonly<AxyeProps<P>>) => Pick<this['state'], K> | this['state'] | Primitive)
-      | Pick<this['state'], K> | this['state'] | null,
+      | ((
+          draft: Writable<AxyeState<S, this['state']>>,
+          props: Readonly<AxyeProps<P>>
+        ) => Pick<AxyeState<S, this['state']>, K> | AxyeState<S, this['state']> | Primitive)
+      | Pick<AxyeState<S, this['state']>, K> | AxyeState<S, this['state']> | null,
     callback?: () => void
   ): void;
 
   static get Context(): React.Context<unknown>;
   static createGlobal(props?: unknown): unknown;
+  _subscribe(listener: () => void): () => void;
 }
 
 interface UseAxyeHook {

@@ -40,7 +40,7 @@ export default class Axye extends React.Component {
       const StoreClass = this.constructor;
 
       if (!WARNED_STORES.has(StoreClass)) {
-        console.error(`[${axe} ${StoreClass.name}] The compiler plugin is not configured, or the entire Store/state is being used. This may cause unnecessary re-renders and severe performance degradation.`);
+        console.warn(`[${axe} ${StoreClass.name}] The compiler plugin is not configured, or the entire Store/state is being used. This may cause unnecessary re-renders and severe performance degradation.`);
         WARNED_STORES.add(StoreClass);
       }
 
