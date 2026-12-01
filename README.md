@@ -70,7 +70,7 @@ Since your *Store* is a `React.Component`, you can use it in any way possible:
 ```
 * You can have any number of *Stores* in your application, arranged in any order - the nearest store of the required type will be used, just like with `React.Context`.
 * You can omit *Store* rendering entirely - in this case, a global persistent instance will be created automatically.
-* Alternatively, you can create a global *Store* manually (one per type), like `MyStore.createGlobal({ ... })`
+* Alternatively, you can create a global *Store* manually (one per type), like `MyStore.createGlobal({ ... })`.
 
 
 ## Track
@@ -105,7 +105,7 @@ Then, you can use the corresponding `...Loading` and `...Error` values:
 function Second() {
   const { state: { clearValueLoading }, clearValue } = useAxye(MyStore);
   
-  return <button disabled={clearValueLoading} onClick={clearValue} />;
+  return <button disabled={clearValueLoading}>clear</button>;
 }
 ```
 
@@ -149,11 +149,9 @@ Using the *Store* instance directly, like `const store = useAxye(MyStore)`, or m
 ✅ `const { clearValue } = useAxye(MyStore)`  
 If you do not access `state`, the component will not be reactive and will never re-render.
 
-❌ `const { state: { value, ...rest } } = useAxye(MyStore)`  
-Rest patterns on `state` are not supported yet.
-
-✅ `const { ...store } = useAxye(MyStore)`  
-Top-level rest patterns have special support: `store` will refer to your *Store* instance, and the component will not become reactive unless you also destructure `state`.
+⚠️ `const { state: { value, ...rest } } = useAxye(MyStore)`  
+Rest patterns will not be reactive.  
+Top-level rest patterns, like `const { ...store } = useAxye(MyStore)`, will refer to your *Store* instance.
 
 ✅ `const { state: { value = 111 } } = useAxye(MyStore)`  
 Default values are supported on leaf properties and apply to both `undefined` and `null` values.

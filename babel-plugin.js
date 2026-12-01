@@ -71,13 +71,45 @@ export default function babelPluginAxye({ types: t }) {
             }
             return storeInstanceId;
           }
+          function buildMemberExpression(baseIdentifier, pathArray) {
+            const validIdentifierRegex = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/;
+
+            return pathArray.reduce((acc, pathPart) => {
+              const isComputed = typeof pathPart === 'number' || !validIdentifierRegex.test(pathPart);
+              const keyNode = typeof pathPart === 'number' ? t.numericLiteral(pathPart) : t.stringLiteral(pathPart);
+              return t.memberExpression(acc, isComputed ? keyNode : t.identifier(pathPart), isComputed);
+            }, baseIdentifier);
+          }
+
+          function getNonReactiveParentExpr(currentPath, currentDynamicSelectorId) {
+            const methodsId = t.cloneNode(getOrCreateStoreInstance());
+
+            const rootExpr = currentDynamicSelectorId
+              ? t.callExpression(t.cloneNode(currentDynamicSelectorId), [methodsId])
+              : methodsId;
+
+            return buildMemberExpression(rootExpr, currentPath);
+          }
 
           function extractArrayPaths(elements, currentPath, currentDynamicSelectorId) {
             elements.forEach((elem, index) => {
               if (elem === null) return;
 
               if (t.isRestElement(elem)) {
-                throw path.buildCodeFrameError(`[${axe} Axye Compiler] Rest element is not supported - destructure array separately.`);
+                if (!t.isIdentifier(elem.argument)) {
+                  throw path.buildCodeFrameError(`[${axe} Axye Compiler] Nested patterns in array rest element are not supported - destructure rest separately.`);
+                }
+
+                const rawArrayExpr = getNonReactiveParentExpr(currentPath, currentDynamicSelectorId);
+                const sliceCall = t.optionalCallExpression(
+                  t.optionalMemberExpression(rawArrayExpr, t.identifier('slice'), false, true),
+                  [t.numericLiteral(index)],
+                  false
+                );
+                const fallbackArray = t.logicalExpression('??', sliceCall, t.arrayExpression([]));
+
+                newNodes.push(t.variableDeclaration(declKind, [t.variableDeclarator(elem.argument, fallbackArray)]));
+                return;
               }
 
               const keyNode = t.numericLiteral(index);
@@ -88,25 +120,48 @@ export default function babelPluginAxye({ types: t }) {
           }
 
           function extractStatePaths(properties, currentPath = ['state'], currentDynamicSelectorId = null) {
+            const excludedProps = [];
+            
             properties.forEach((prop) => {
               if (t.isRestElement(prop)) {
-                throw path.buildCodeFrameError(`[${axe} Axye Compiler] Rest element is not supported - destructure object separately.`);
+                if (!t.isIdentifier(prop.argument)) {
+                  throw path.buildCodeFrameError(`[${axe} Axye Compiler] Nested patterns in object rest element are not supported - destructure rest separately.`);
+                }
+
+                const rawObjExpr = getNonReactiveParentExpr(currentPath, currentDynamicSelectorId);
+
+                if (excludedProps.length === 0) {
+                  const shallowCopy = t.objectExpression([t.spreadElement(rawObjExpr)]);
+                  newNodes.push(t.variableDeclaration(declKind, [t.variableDeclarator(prop.argument, shallowCopy)]));
+                  return;
+                }
+
+                const restParamId = path.scope.generateUidIdentifier('rest');
+                const patternProps = excludedProps.map(({ keyNode, isComputed }) =>
+                  t.objectProperty(
+                    t.cloneNode(keyNode),
+                    path.scope.generateUidIdentifier('unused'),
+                    isComputed,
+                    false
+                  )
+                );
+                patternProps.push(t.restElement(restParamId));
+
+                const omitArrow = t.arrowFunctionExpression([t.objectPattern(patternProps)], restParamId);
+                const safeObjExpr = t.logicalExpression('??', rawObjExpr, t.objectExpression([]));
+                const iifeCall = t.callExpression(omitArrow, [safeObjExpr]);
+
+                newNodes.push(t.variableDeclaration(declKind, [t.variableDeclarator(prop.argument, iifeCall)]));
+                return;
               }
+
               if (!t.isObjectProperty(prop)) return;
-
-              function buildMemberExpression(baseIdentifier, pathArray) {
-                const validIdentifierRegex = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/;
-
-                return pathArray.reduce((acc, pathPart) => {
-                  const isComputed = typeof pathPart === 'number' || !validIdentifierRegex.test(pathPart);
-                  const keyNode = typeof pathPart === 'number' ? t.numericLiteral(pathPart) : t.stringLiteral(pathPart);
-                  return t.memberExpression(acc, isComputed ? keyNode : t.identifier(pathPart), isComputed);
-                }, baseIdentifier);
-              }
 
               const isLiteralKey = t.isStringLiteral(prop.key) || t.isNumericLiteral(prop.key);
 
               if (prop.computed && !isLiteralKey) {
+                excludedProps.push({ keyNode: prop.key, isComputed: true });
+
                 const inlineSelectorId = path.scope.generateUidIdentifier('dynamicSel');
                 const selectorParam = path.scope.generateUidIdentifier('s');
 
@@ -170,6 +225,10 @@ export default function babelPluginAxye({ types: t }) {
               if (keyName === null || keyName === undefined) {
                 throw path.buildCodeFrameError(`[${axe} Axye Compiler] Unsupported key type.`);
               }
+
+              const isValidId = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(String(keyName));
+              const staticKeyNode = isValidId ? t.identifier(String(keyName)) : t.stringLiteral(String(keyName));
+              excludedProps.push({ keyNode: staticKeyNode, isComputed: false });
 
               const nextPath = [...currentPath, keyName];
 
