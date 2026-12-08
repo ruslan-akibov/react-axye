@@ -79,17 +79,17 @@ To handle loading states and errors, you can use the `@track` decorator:
 ```ts
 import { Axye, track } from 'axye';
 
-interface MyStoreState {
+interface MyState {
   value: string;
   count: number;
 }
 
-class MyStore extends Axye<unknown, MyStoreState> {
+class MyStore extends Axye<unknown, MyState> {
   ...
 
   @track
   async clearValue() {
-    await new Promise((r) => setTimeout(r, 1000));
+    ...
 
     this.setState((s) => {
       s.count--;
