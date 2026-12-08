@@ -8,7 +8,7 @@ function axyePreset(options = {}) {
     }),
     rolldown: {
       filter: {
-        code: /\buseAxye\b/,
+        code: /\baxye\b/,
       },
     },
   };
