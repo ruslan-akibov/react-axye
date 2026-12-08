@@ -48,10 +48,8 @@ export class Axye<P = {}, S = {}, I = any> extends React.Component<AxyeProps<P>,
 type ExtractState<T extends Axye> = T extends Axye<any, infer S, any> ? AxyeState<S, T['state']> : never;
 type StoreWithTrack<T extends Axye> = Flatten<T & { state: Readonly<ExtractState<T>> & TrackedProperties<T> }>;
 
-interface UseAxyeHook {
-  <T extends Axye>(StoreClass: AxyeConstructor<T>): StoreWithTrack<T>;
-  <T extends Axye, R>(StoreClass: AxyeConstructor<T>, selector: (store: StoreWithTrack<T>) => R): R;
-}
+declare function useAxye<T extends Axye>(StoreClass: AxyeConstructor<T>): StoreWithTrack<T>;
+declare function useAxye<T extends Axye, R>(StoreClass: AxyeConstructor<T>, selector: (store: StoreWithTrack<T>) => R): R;
 
-export const useAxye: UseAxyeHook;
+export { useAxye };
 export default useAxye;
