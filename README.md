@@ -7,12 +7,8 @@
 
 > 🪓 Experimental library. Review the patterns below to see how it works. React 18+ and ES2015+ are required.
 
-A fresh take on state management. Let's prepare the staff. We'll blend:
-* Granular updates inspired by Zustand or RTK
-* The simplicity of Context
-* A pinch of MobX or Immer magic
-
-Are you ready for some real ancient sorcery? 
+Real ancient sorcery for React state management, compatible with other tools.  
+Delivers granular updates with zero boilerplate or special abstractions.
 
 
 ## Class
@@ -47,7 +43,7 @@ class MyStore extends Axye {
 Imagine you would like to use this *Store* in several places:
 
 ```js
-import { useAxye } from 'axye';
+import useAxye from 'axye';
 
 function First() {
   const { state: { count }, incCount } = useAxye(MyStore);
